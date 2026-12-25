@@ -174,7 +174,7 @@ class Copilot:
         out = []
         for n in rows:
             vf, vt = n.get('valid_from'), n.get('valid_to')
-            if include_all or (not vt or vt >= self.today) or (vf and vf <= self.today):
+            if include_all or ((not vf or vf <= self.today) and (not vt or vt >= self.today)):
                 out.append(n)
         shared = self.q("SELECT * FROM shared_notes WHERE asset_id=? ORDER BY id DESC", (asset_id,))
         for s in shared:
