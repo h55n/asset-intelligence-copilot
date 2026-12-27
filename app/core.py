@@ -159,7 +159,12 @@ class Copilot:
         p = self.producing(insp, w['well_type']) if insp else None
         inspector = self.q("SELECT * FROM users WHERE user_id=?", (insp['inspector_user_id'],))[0] if insp else None
         notes = self.active_notes(asset_id)
-        open_repairs = self.q("""SELECT * FROM maintenance WHERE asset_id=? AND completed_at > ? ORDER BY started_at""",
+        # A repair is open while it has no completion, or a completion still in the
+        # future. Testing only "completed_at > today" left out every repair that is
+        # in progress, which is the one case the answer is asked about.
+        open_repairs = self.q("""SELECT * FROM maintenance
+                                 WHERE asset_id=? AND (completed_at IS NULL OR completed_at > ?)
+                                 ORDER BY started_at""",
                               (asset_id, self.today + 'T23:59:59Z'))
         plugged = (w.get('status') == 'plugged_and_abandoned') or (w['recorded_status'] == 'plugged')
         return {'well': w, 'latest_inspection': insp, 'producing': p, 'inspector': inspector,
